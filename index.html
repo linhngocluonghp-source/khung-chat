@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Một giờ sáng AI nghe mình nói – khung chat mở bài</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#0B1026;font-family:"Roboto",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#EEF1FF;overflow:hidden}
+  .stage{position:relative;height:100%;min-height:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 12px 10px}
+  .glow{position:absolute;left:50%;top:46%;width:min(900px,140vw);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;
+    background:radial-gradient(circle,rgba(91,140,255,.26) 0%,rgba(91,140,255,.09) 35%,rgba(11,16,38,0) 65%)}
+  /* Khung điện thoại co giãn theo chiều cao khung nhúng, không vượt chiều rộng màn hình */
+  .phone{position:relative;height:min(600px,calc(100% - 40px));aspect-ratio:306/620;max-width:100%;
+    border-radius:clamp(30px,7.5%,46px)/clamp(30px,3.7%,46px);background:#05070f;border:2px solid #2b3a6b;
+    box-shadow:0 0 40px rgba(91,140,255,.35);padding:9px}
+  .screen{position:relative;height:100%;border-radius:inherit;overflow:hidden;background:linear-gradient(180deg,#111733,#0d1229);display:flex;flex-direction:column}
+  .island{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:28%;height:22px;border-radius:14px;background:#000}
+  .status{height:42px;flex:none}
+  .head{flex:none;display:flex;align-items:center;gap:10px;padding:4px 16px 12px;border-bottom:1px solid rgba(255,255,255,.07)}
+  .av{width:34px;height:34px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 35%,#8fb0ff,#3f63d6);display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px}
+  .hn{font-size:15px;font-weight:500}
+  .hs{font-size:11.5px;color:#7f8bb8;margin-top:2px}
+  .chat{flex:1;display:flex;flex-direction:column;gap:10px;padding:16px 14px;overflow:hidden}
+  .me{align-self:flex-end;max-width:84%;background:#5B8CFF;color:#fff;font-size:16px;line-height:1.4;padding:9px 13px;border-radius:18px 18px 5px 18px}
+  .ty{align-self:flex-start;display:flex;align-items:center;gap:8px;transition:opacity .5s}
+  .ty.old{opacity:.32}
+  .tyb{background:#232a4d;border-radius:18px 18px 18px 5px;padding:11px 13px;display:flex;gap:5px}
+  .tyb b{width:7px;height:7px;border-radius:50%;background:#aab6e6;animation:dot 1.2s infinite ease-in-out}
+  .tyb b:nth-child(2){animation-delay:.18s}.tyb b:nth-child(3){animation-delay:.36s}
+  .ty.old .tyb b{animation:none;opacity:.6}
+  @keyframes dot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-2px)}}
+  .tyl{font-size:12px;font-style:italic;color:#8f9ac6}
+  .it{opacity:0;transform:translateY(10px);transition:opacity .45s ease,transform .45s ease}
+  .it.on{opacity:1;transform:none}
+  .ty.it.on.old{opacity:.32}
+  .foot{position:relative;margin-top:10px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;text-align:center}
+  .note{font-size:12.5px;color:#8590bd}
+  .replay{font:inherit;font-size:13px;color:#cfd8ff;background:transparent;border:1px solid rgba(91,140,255,.55);border-radius:999px;padding:7px 14px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .4s;min-height:36px}
+  .replay.on{opacity:1;pointer-events:auto}
+  .replay:focus-visible{outline:2px solid #5B8CFF;outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){.it{transition:none}.tyb b{animation:none}}
+  @media (max-width:420px){.me{font-size:15px}.hn{font-size:14px}.phone{height:min(600px,calc(100% - 84px))}.foot{gap:8px}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="glow" aria-hidden="true"></div>
+  <div class="phone" role="img" aria-label="Màn hình chat với trợ lý AI. Người dùng nhắn: Mình thật sự lo lắng. Mình không biết làm như thế nào. Mày an ủi tao đi. Tao có nên nói với bố mẹ không? Sau mỗi tin, AI đang nhập.">
+    <div class="screen">
+      <div class="island"></div>
+      <div class="status"></div>
+      <div class="head"><div class="av">✦</div><div><div class="hn">Trợ lý AI</div><div class="hs">Luôn sẵn sàng trò chuyện</div></div></div>
+      <div class="chat" id="chat" aria-hidden="true">
+        <div class="me it">Mình thật sự lo lắng. Mình không biết làm như thế nào</div>
+        <div class="ty it"><div class="tyb"><b></b><b></b><b></b></div><span class="tyl">AI đang nhập…</span></div>
+        <div class="me it">Mày an ủi tao đi</div>
+        <div class="ty it"><div class="tyb"><b></b><b></b><b></b></div><span class="tyl">AI đang nhập…</span></div>
+        <div class="me it">Tao có nên nói với bố mẹ không?</div>
+        <div class="ty it"><div class="tyb"><b></b><b></b><b></b></div><span class="tyl">AI đang nhập…</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot">
+    <span class="note">Tin nhắn lấy từ câu trả lời trong khảo sát của nhóm</span>
+    <button class="replay" id="replay" type="button">↻ Xem lại</button>
+  </div>
+</div>
+<script>
+(function(){
+  var items = Array.prototype.slice.call(document.querySelectorAll("#chat .it"));
+  var replay = document.getElementById("replay");
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Khoảng chờ trước mỗi mục (ms): tin nhắn, rồi "đang nhập", rồi tin tiếp theo...
+  var WAIT = [600, 900, 2400, 900, 2400, 900];
+  var timers = [], played = false;
+
+  function reset(){ timers.forEach(clearTimeout); timers = [];
+    items.forEach(function(el){ el.classList.remove("on","old"); }); replay.classList.remove("on"); }
+
+  function show(i){
+    var el = items[i]; el.classList.add("on");
+    // tin nhắn mới tới thì dòng "đang nhập" trước đó mờ đi
+    if (el.classList.contains("me") && i > 0) items[i-1].classList.add("old");
+    if (i === items.length - 1) replay.classList.add("on");
+  }
+
+  function play(){
+    reset(); played = true;
+    if (reduce){ items.forEach(function(el,i){ show(i); }); return; }
+    var t = 0;
+    items.forEach(function(el,i){ t += WAIT[i]; timers.push(setTimeout(function(){ show(i); }, t)); });
+  }
+
+  replay.addEventListener("click", play);
+
+  // Chạy khi khung chat xuất hiện trên màn hình người đọc (kể cả khi nằm trong khung nhúng)
+  if ("IntersectionObserver" in window){
+    new IntersectionObserver(function(es){
+      es.forEach(function(e){ if (e.isIntersecting && !played) play(); });
+    }, {threshold: 0.5}).observe(document.querySelector(".phone"));
+  } else { play(); }
+})();
+</script>
+</body>
+</html>
